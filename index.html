@@ -32,6 +32,19 @@
   .small { font-size: 14px; }
   .small a { color: var(--accent); }
   [hidden] { display: none !important; }
+  .owner { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px; }
+  .owner h2 { font-size: 17px; margin: 0 0 8px; font-weight: 600; }
+  label { display: block; font-size: 13px; color: var(--soft); margin: 10px 0 4px; }
+  input { width: 100%; padding: 9px 12px; border-radius: 3px; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+          font: 15px Consolas, "Cascadia Mono", ui-monospace, monospace; }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  .row { display: flex; gap: 10px; } .row > div { flex: 1; } .row > div.narrow { flex: 0 0 130px; }
+  .snippet { display: flex; gap: 8px; align-items: stretch; margin-top: 6px; }
+  .snippet code { flex: 1; font: 13px/1.4 Consolas, ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line);
+                  border-radius: 3px; padding: 8px 10px; overflow-wrap: anywhere; color: var(--text); }
+  .snippet button { padding: 0 12px; border-radius: 3px; border: 1px solid var(--line); background: #262a32; color: var(--text); cursor: pointer; font-weight: 600; }
+  .snippet button:hover { filter: brightness(1.15); }
+  .preview { margin: 12px 0 4px; }
 </style>
 </head>
 <body>
@@ -57,6 +70,29 @@
        data-en="A server catalog protected from inflated player counts and mirrors, ping without Steam, Workshop mods prepared for you."></p>
     <p class="small" id="bad" hidden data-ru="В ссылке нет адреса сервера или он записан неверно."
        data-en="The link has no server address, or the address is malformed."></p>
+
+    <div class="owner">
+      <h2 data-ru="Кнопка «Играть» для вашего сервера" data-en="A “Play” button for your server"></h2>
+      <p class="small" data-ru="Впишите адрес сервера — получите ссылку и кнопку для Discord и сайта. Нажав её, игрок с PolyLab Launcher сразу попадёт к вам, а без лаунчера — скачает его."
+         data-en="Enter your server's address to get a link and a button for Discord and your website. A player with PolyLab Launcher joins you in one click; one without it gets the download."></p>
+      <div class="row">
+        <div><label for="owner-address" data-ru="Адрес и игровой порт" data-en="Address and game port"></label>
+          <input id="owner-address" placeholder="185.207.214.237:2302" autocomplete="off" spellcheck="false" maxlength="260"></div>
+        <div class="narrow"><label for="owner-query" data-ru="Порт запроса" data-en="Query port"></label>
+          <input id="owner-query" placeholder="2305" inputmode="numeric" autocomplete="off" maxlength="5"></div>
+      </div>
+      <p class="small" id="owner-hint" style="margin-top:8px" data-ru="Порт запроса (Steam Query) указан в serverDZ.cfg как steamQueryPort. Без него лаунчер найдёт сервер в каталоге."
+         data-en="The query port (Steam Query) is steamQueryPort in serverDZ.cfg. Without it the launcher finds the server in its catalog."></p>
+      <div id="owner-result" hidden>
+        <div class="preview"><a id="owner-preview" rel="noopener"><img src="play.png" width="260" height="52" alt="Играть через PolyLab Launcher"></a></div>
+        <label data-ru="Ссылка" data-en="Link"></label>
+        <div class="snippet"><code id="owner-link"></code><button type="button" data-copy="owner-link" data-ru="Копировать" data-en="Copy"></button></div>
+        <label data-ru="Для Discord" data-en="For Discord"></label>
+        <div class="snippet"><code id="owner-discord"></code><button type="button" data-copy="owner-discord" data-ru="Копировать" data-en="Copy"></button></div>
+        <label data-ru="Для сайта (HTML)" data-en="For a website (HTML)"></label>
+        <div class="snippet"><code id="owner-html"></code><button type="button" data-copy="owner-html" data-ru="Копировать" data-en="Copy"></button></div>
+      </div>
+    </div>
   </section>
 
   <div class="actions">
@@ -88,6 +124,7 @@
   if (!valid) {
     document.getElementById("about").hidden = false;
     document.getElementById("bad").hidden = !query.has("s");
+    ownerTool();
     return;
   }
   var link = "polylab://connect/" + parts[1] + ":" + Number(parts[2]) + (queryPort ? "?query=" + Number(queryPort) : "");
@@ -97,6 +134,34 @@
   document.title = parts[1] + ":" + Number(parts[2]) + " — PolyLab Launcher";
   // One automatic try; the button stays for browsers that ask first or block it.
   setTimeout(function () { location.href = link; }, 400);
+
+  // The button generator for server owners. The same checks as for a link: only a host or IPv4 address and port numbers.
+  function ownerTool() {
+    var page = location.origin + location.pathname;
+    var address = document.getElementById("owner-address"), queryInput = document.getElementById("owner-query");
+    function update() {
+      var text = address.value.trim().toLowerCase(), q = queryInput.value.trim();
+      var found = /^([a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?):(\d{1,5})$/.exec(text);
+      var ok = found !== null && port(found[2]) && found[1].indexOf("..") < 0 && (q === "" || port(q));
+      document.getElementById("owner-result").hidden = !ok;
+      if (!ok) return;
+      var share = page + "?s=" + found[1] + ":" + Number(found[2]) + (q ? "&q=" + Number(q) : "");
+      document.getElementById("owner-link").textContent = share;
+      document.getElementById("owner-discord").textContent = "[▶ " + (russian ? "Играть через PolyLab Launcher" : "Play with PolyLab Launcher") + "](" + share + ")";
+      document.getElementById("owner-html").textContent = '<a href="' + share + '"><img src="' + page + 'play.png" width="260" height="52" alt="' +
+        (russian ? "Играть через PolyLab Launcher" : "Play with PolyLab Launcher") + '"></a>';
+      document.getElementById("owner-preview").href = share;
+    }
+    address.addEventListener("input", update);
+    queryInput.addEventListener("input", update);
+    var buttons = document.querySelectorAll("[data-copy]");
+    for (var b = 0; b < buttons.length; b++) buttons[b].addEventListener("click", function (event) {
+      var button = event.currentTarget, text = document.getElementById(button.getAttribute("data-copy")).textContent;
+      var label = button.textContent;
+      function done() { button.textContent = russian ? "Скопировано" : "Copied"; setTimeout(function () { button.textContent = label; }, 1500); }
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+  }
 })();
 </script>
 </body>
