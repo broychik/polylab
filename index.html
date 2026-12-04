@@ -137,7 +137,7 @@
 
   // The button generator for server owners. The same checks as for a link: only a host or IPv4 address and port numbers.
   function ownerTool() {
-    var page = location.origin + location.pathname;
+    var page = new URL(".", location.href).href;
     var address = document.getElementById("owner-address"), queryInput = document.getElementById("owner-query");
     function update() {
       var text = address.value.trim().toLowerCase(), q = queryInput.value.trim();
@@ -148,7 +148,7 @@
       var share = page + "?s=" + found[1] + ":" + Number(found[2]) + (q ? "&q=" + Number(q) : "");
       document.getElementById("owner-link").textContent = share;
       document.getElementById("owner-discord").textContent = "[▶ " + (russian ? "Играть через PolyLab Launcher" : "Play with PolyLab Launcher") + "](" + share + ")";
-      document.getElementById("owner-html").textContent = '<a href="' + share + '"><img src="' + page + 'play.png" width="260" height="52" alt="' +
+      document.getElementById("owner-html").textContent = '<a href="' + share + '"><img src="' + new URL("play.png", location.href).href + '" width="260" height="52" alt="' +
         (russian ? "Играть через PolyLab Launcher" : "Play with PolyLab Launcher") + '"></a>';
       document.getElementById("owner-preview").href = share;
     }
