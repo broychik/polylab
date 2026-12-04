@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolyLab Launcher — вход на сервер DayZ</title>
+<meta name="description" content="Откройте сервер DayZ в PolyLab Launcher одним нажатием. Бесплатный лаунчер с защитой от накрутки онлайна.">
+<meta property="og:title" content="Играть через PolyLab Launcher">
+<meta property="og:description" content="Сервер DayZ откроется в PolyLab Launcher: моды подготовятся сами. Лаунчер бесплатный.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f08a2c">
+<meta name="referrer" content="no-referrer">
+<style>
+  :root { color-scheme: dark; --bg: #14161a; --panel: #1d2026; --line: #2c3038; --text: #e8e9ec; --soft: #a3a8b3; --accent: #f08a2c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+         background: var(--bg); color: var(--text); font: 16px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  main { width: 100%; max-width: 520px; background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--accent);
+         border-radius: 4px; padding: 28px 28px 24px; }
+  .brand { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 6px; }
+  h1 { font-size: 24px; line-height: 1.25; margin: 0 0 14px; font-weight: 600; }
+  .address { font: 600 18px/1.4 Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--bg); border: 1px solid var(--line);
+             border-radius: 3px; padding: 10px 14px; margin: 0 0 18px; overflow-wrap: anywhere; }
+  p { margin: 0 0 14px; color: var(--soft); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 6px; }
+  a.button { display: inline-block; padding: 11px 18px; border-radius: 3px; text-decoration: none; font-weight: 600; border: 1px solid var(--line);
+             color: var(--text); background: #262a32; }
+  a.button.primary { background: var(--accent); border-color: var(--accent); color: #17130d; }
+  a.button:hover { filter: brightness(1.1); }
+  a.button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0 16px; }
+  .small { font-size: 14px; }
+  .small a { color: var(--accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">PolyLab Launcher</p>
+
+  <section id="join" hidden>
+    <h1 data-ru="Вход на сервер DayZ" data-en="Join a DayZ server"></h1>
+    <div class="address" id="address"></div>
+    <p data-ru="Если лаунчер установлен, он откроет этот сервер и предложит войти: моды подготовятся сами."
+       data-en="If the launcher is installed, it opens this server and offers to join: the mods get ready by themselves."></p>
+    <div class="actions">
+      <a class="button primary" id="open" data-ru="Открыть в лаунчере" data-en="Open in the launcher"></a>
+    </div>
+    <hr>
+    <p class="small" data-ru="Ничего не произошло? Значит, лаунчер ещё не установлен. Он бесплатный:"
+       data-en="Nothing happened? Then the launcher is not installed yet. It is free:"></p>
+  </section>
+
+  <section id="about" hidden>
+    <h1 data-ru="Бесплатный лаунчер DayZ" data-en="A free DayZ launcher"></h1>
+    <p data-ru="Каталог серверов с защитой от накрутки онлайна и зеркал, пинг без Steam, моды Workshop готовятся к запуску сами."
+       data-en="A server catalog protected from inflated player counts and mirrors, ping without Steam, Workshop mods prepared for you."></p>
+    <p class="small" id="bad" hidden data-ru="В ссылке нет адреса сервера или он записан неверно."
+       data-en="The link has no server address, or the address is malformed."></p>
+  </section>
+
+  <div class="actions">
+    <a class="button" rel="noopener" href="https://drive.google.com/uc?export=download&id=1VpJur5VVffR7V5f5nYQHR-xeo6xiVcwy"
+       data-ru="Скачать установщик" data-en="Download the installer"></a>
+    <a class="button" rel="noopener" href="https://drive.google.com/uc?export=download&id=1U-kRv2TbS-vCeeqD516QVwR6FyaTtCAv"
+       data-ru="Портативная версия" data-en="Portable version"></a>
+  </div>
+  <p class="small" style="margin-top:12px" data-ru="Windows 10 или 11, 64 бита. Для входа на сервер нужны Steam и DayZ."
+     data-en="Windows 10 or 11, 64-bit. Joining a server needs Steam and DayZ."></p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var russian = /^(ru|uk|be|kk)\b/i.test(navigator.language || "");
+  document.documentElement.lang = russian ? "ru" : "en";
+  var labelled = document.querySelectorAll("[data-ru]");
+  for (var i = 0; i < labelled.length; i++)
+    labelled[i].textContent = labelled[i].getAttribute(russian ? "data-ru" : "data-en");
+
+  // ?s=<host>:<game port>&q=<query port>. Only a plain host name or IPv4 address and port numbers get through:
+  // the values go into the polylab:// link and onto the page as text, never as markup.
+  var query = new URLSearchParams(location.search);
+  var server = (query.get("s") || "").trim().toLowerCase(), queryPort = (query.get("q") || "").trim();
+  var parts = /^([a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?):(\d{1,5})$/.exec(server);
+  function port(text) { var value = Number(text); return /^\d{1,5}$/.test(text) && value >= 1 && value <= 65535; }
+  var valid = parts !== null && port(parts[2]) && parts[1].indexOf("..") < 0 && (queryPort === "" || port(queryPort));
+
+  if (!valid) {
+    document.getElementById("about").hidden = false;
+    document.getElementById("bad").hidden = !query.has("s");
+    return;
+  }
+  var link = "polylab://connect/" + parts[1] + ":" + Number(parts[2]) + (queryPort ? "?query=" + Number(queryPort) : "");
+  document.getElementById("address").textContent = parts[1] + ":" + Number(parts[2]);
+  document.getElementById("open").href = link;
+  document.getElementById("join").hidden = false;
+  document.title = parts[1] + ":" + Number(parts[2]) + " — PolyLab Launcher";
+  // One automatic try; the button stays for browsers that ask first or block it.
+  setTimeout(function () { location.href = link; }, 400);
+})();
+</script>
+</body>
+</html>
